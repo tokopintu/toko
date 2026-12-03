@@ -108,9 +108,9 @@ canvas{width:100%;display:block}
 <div id="v-po">
   <div class="kpis">
     <div class="kpi a"><span>Total PO</span><b id="k-npo">0</b></div>
-    <div class="kpi g"><span>Nilai Total</span><b id="k-val">Rp0</b></div>
-    <div class="kpi y"><span>DP Masuk</span><b id="k-dp">Rp0</b></div>
-    <div class="kpi r"><span>Sisa Tagihan</span><b id="k-sisa">Rp0</b></div>
+    <div class="kpi g"><span>Nilai PO Aktif</span><b id="k-val">Rp0</b></div>
+    <div class="kpi y"><span>DP Masuk (aktif)</span><b id="k-dp">Rp0</b></div>
+    <div class="kpi r"><span>Sisa Tagihan (aktif)</span><b id="k-sisa">Rp0</b></div>
   </div>
   <div class="card">
     <div class="row">
@@ -333,7 +333,7 @@ function renderPo(){
   const f=document.getElementById('fst').value;
   const list=D.po.filter(p=>(!q||JSON.stringify(p).toLowerCase().includes(q))&&(!f||p.status===f));
   const tb=document.getElementById('t-po');
-  tb.innerHTML='<tr><th>No</th><th>Nama</th><th>Produk</th><th>Biaya</th><th>DP</th><th>Sisa</th><th>Status</th><th>Target</th><th></th></tr>'+
+  tb.innerHTML='<tr><th>No</th><th>Nama</th><th>Produk</th><th>Biaya</th><th>DP</th><th>Sisa</th><th>Status</th><th>Target</th><th>Catatan</th><th></th></tr>'+
     list.map(p=>`<tr>
       <td><b>${p.no||''}</b><br><span style="color:var(--mut);font-size:11px">${p.tgl||''}</span></td>
       <td>${p.sapa||''} ${p.nama||''}<br><span style="color:var(--mut);font-size:11px">${p.wa||''}</span><br><span style="color:var(--mut);font-size:11px">${p.alamat||''}</span></td>
@@ -341,13 +341,15 @@ function renderPo(){
       <td>${rp(p.biaya)}</td><td>${rp(p.dp)}</td><td>${rp((p.biaya||0)-(p.dp||0))}</td>
       <td><span class="tag t-${p.status}">${p.status||''}</span></td>
       <td>${p.target||'-'}</td>
+      <td style="max-width:180px;font-size:12px;color:var(--mut)">${p.note||''}</td>
       <td class="row">
         ${p.wa?`<a class="btn sm gr" style="text-decoration:none" target="_blank" href="https://wa.me/${(p.wa||'').replace(/[^0-9]/g,'')}">WA</a>`:''}
         <button class="btn sm gh" onclick="openPo('${p.id}')">Edit</button>
         <button class="btn sm rd" onclick="delPo('${p.id}')">Hapus</button>
       </td></tr>`).join('');
   document.getElementById('e-po').style.display=list.length?'none':'block';
-  const tot=D.po.reduce((s,p)=>s+(p.biaya||0),0),dp=D.po.reduce((s,p)=>s+(p.dp||0),0);
+  const aktif=D.po.filter(p=>(p.status||'proses')!=='lunas'&&(p.status||'')!=='batal');
+  const tot=aktif.reduce((s,p)=>s+(p.biaya||0),0),dp=aktif.reduce((s,p)=>s+(p.dp||0),0);
   document.getElementById('k-npo').textContent=D.po.length;
   document.getElementById('k-val').textContent=rp(tot);
   document.getElementById('k-dp').textContent=rp(dp);

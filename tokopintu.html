@@ -285,17 +285,33 @@ function listen(){
       if(j&&j.toko){
         const n=(j.toko.po||[]).length;
         D.po=j.toko.po||[];D.stok=j.toko.stok||[];D.leads=j.toko.leads||[];
+        lastSig=JSON.stringify([D.po,D.stok,D.leads]);
         lastCloudN=n;renderAll();sync('✅ realtime aktif');
       }
     }catch(e){}
   };
-  es.onerror=()=>sync('⚠️ koneksi terputus, menyambung ulang…');
+  es.onerror=()=>{try{es.close();}catch(e){} es=null;};
 }
 async function init(){
   sync('☁️ mengambil data…');
-  try{await fbGet();}catch(e){sync('⚠️ cloud kosong / gagal — memakai default');seedIfEmpty();}
-  seedIfEmpty();renderAll();listen();
+  try{await fbGet();sync('✅ tersambung ke cloud');}catch(e){sync('⚠️ cloud kosong / gagal — memakai default');}
+  seedIfEmpty();renderAll();listen();setInterval(poll,8000);
 }
+async function poll(){
+  if(cloudBusy||document.hidden)return;
+  try{
+    const r=await fetch(FB_URL+'.json');
+    if(r.ok){
+      const j=await r.json();
+      if(j&&j.toko){
+        const sig=JSON.stringify([j.toko.po,j.toko.stok,j.toko.leads]);
+        if(sig!==lastSig){D.po=j.toko.po||[];D.stok=j.toko.stok||[];D.leads=j.toko.leads||[];lastSig=sig;renderAll();}
+        sync('✅ tersambung ke cloud');
+      }
+    }
+  }catch(e){sync('⚠️ koneksi lambat, mencoba lagi…');}
+}
+let lastSig='';
 function seedIfEmpty(){
   if(!D.stok.length)D.stok=SEED_STOK.slice();
   if(!D.po.length)D.po=SEED_PO.slice();

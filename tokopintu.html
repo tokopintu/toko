@@ -108,9 +108,9 @@ canvas{width:100%;display:block}
 <div id="v-po">
   <div class="kpis">
     <div class="kpi a"><span>Total PO</span><b id="k-npo">0</b></div>
-    <div class="kpi g"><span>Nilai PO Aktif</span><b id="k-val">Rp0</b></div>
-    <div class="kpi y"><span>DP Masuk (aktif)</span><b id="k-dp">Rp0</b></div>
-    <div class="kpi r"><span>Sisa Tagihan (aktif)</span><b id="k-sisa">Rp0</b></div>
+    <div class="kpi g"><span>Nilai PO (semua)</span><b id="k-val">Rp0</b></div>
+    <div class="kpi y"><span>DP Masuk (proses)</span><b id="k-dp">Rp0</b></div>
+    <div class="kpi r"><span>Sisa Tagihan (proses)</span><b id="k-sisa">Rp0</b></div>
   </div>
   <div class="card">
     <div class="row">
@@ -348,12 +348,15 @@ function renderPo(){
         <button class="btn sm rd" onclick="delPo('${p.id}')">Hapus</button>
       </td></tr>`).join('');
   document.getElementById('e-po').style.display=list.length?'none':'block';
-  const aktif=D.po.filter(p=>(p.status||'proses')!=='lunas'&&(p.status||'')!=='batal');
-  const tot=aktif.reduce((s,p)=>s+(p.biaya||0),0),dp=aktif.reduce((s,p)=>s+(p.dp||0),0);
+  // Nilai PO = semua PO (semua status). DP & Sisa = hanya PO yang masih proses.
+  const tot=D.po.reduce((s,p)=>s+(p.biaya||0),0);
+  const proses=D.po.filter(p=>(p.status||'proses')==='proses');
+  const dpP=proses.reduce((s,p)=>s+(p.dp||0),0);
+  const sisaP=proses.reduce((s,p)=>s+Math.max(0,(p.biaya||0)-(p.dp||0)),0);
   document.getElementById('k-npo').textContent=D.po.length;
   document.getElementById('k-val').textContent=rp(tot);
-  document.getElementById('k-dp').textContent=rp(dp);
-  document.getElementById('k-sisa').textContent=rp(tot-dp);
+  document.getElementById('k-dp').textContent=rp(dpP);
+  document.getElementById('k-sisa').textContent=rp(sisaP);
 }
 function openPo(id){
   editPoId=id||null;

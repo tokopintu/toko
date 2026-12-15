@@ -140,16 +140,48 @@ canvas{width:100%;display:block}
 
 <!-- ================= STOK ================= -->
 <div id="v-stok" style="display:none">
+  <div class="kpis">
+    <div class="kpi a"><span>Jenis Barang</span><b id="s-n">0</b></div>
+    <div class="kpi p"><span>Total Varian Ukuran</span><b id="s-v">0</b></div>
+    <div class="kpi g"><span>Total Ready (pcs)</span><b id="s-t">0</b></div>
+    <div class="kpi r"><span>Varian Habis</span><b id="s-k">0</b></div>
+  </div>
   <div class="card">
     <div class="row" style="justify-content:space-between">
-      <h2>Stok Barang Ready</h2>
+      <input id="sq" placeholder="🔍 Cari jenis / ukuran…" style="max-width:340px" oninput="renderStok()">
       <div class="row">
-        <button class="btn sm gh" onclick="addGrup()">+ Jenis</button>
+        <button class="btn sm" onclick="openGrup()">+ Jenis Baru</button>
         <button class="btn sm gr" onclick="exportStok()">⬇️ Excel</button>
       </div>
     </div>
-    <div id="stok-list"></div>
   </div>
+  <div class="grid" id="stok-list" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))"></div>
+  <div class="empty" id="e-stok" style="display:none">Belum ada jenis barang. Klik "+ Jenis Baru".</div>
+</div>
+
+<!-- MODAL STOK: JENIS -->
+<div class="modal" id="m-sgrp" onclick="if(event.target===this)closeSgrp()">
+ <div class="mbox" style="max-width:420px">
+  <h3 id="sg-title">Jenis Barang Baru</h3>
+  <div style="margin-bottom:14px"><label>Nama jenis</label><input id="sg-nm" placeholder="mis. Kusen / Pintu / Daun Jendela"></div>
+  <div class="row" style="justify-content:flex-end">
+    <button class="btn gh" onclick="closeSgrp()">Batal</button>
+    <button class="btn" onclick="saveGrup()">Simpan</button>
+  </div>
+ </div>
+</div>
+
+<!-- MODAL STOK: UKURAN -->
+<div class="modal" id="m-suk" onclick="if(event.target===this)closeSuk()">
+ <div class="mbox" style="max-width:420px">
+  <h3 id="su-title">Ukuran Baru</h3>
+  <div style="margin-bottom:10px"><label>Ukuran</label><input id="su-u" placeholder="mis. 70x180"></div>
+  <div style="margin-bottom:14px"><label>Jumlah ready (pcs)</label><input type="number" id="su-c" inputmode="numeric" value="0"></div>
+  <div class="row" style="justify-content:flex-end">
+    <button class="btn gh" onclick="closeSuk()">Batal</button>
+    <button class="btn" onclick="saveUk()">Simpan</button>
+  </div>
+ </div>
 </div>
 
 <!-- ================= ANALISA ================= -->
@@ -274,7 +306,7 @@ canvas{width:100%;display:block}
 <script>
 /* ====== KONFIG FIREBASE — ganti dengan projectmu ====== */
 const FB_URL = 'https://tokopintu-4da1f-default-rtdb.asia-southeast1.firebasedatabase.app/';
-const AI_KEY = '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';
+const AI_KEY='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';
 const ADMIN_HASH = '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918';
 const FAKTOR_BELI = ['Harga nego & cocok','Custom ukuran','DP 50% bisa','Komunikasi langsung pemilik','Rekomendasi orang','Butuh cepat & ready'];
 const FAKTOR_TIDAK = ['Terlalu jauh / sulit cek bahan','Harga di luar budget','Nawar ekstrem','Tanya keluarga dulu','Beli ke kompetitor','Butuh cepat (stok kosong)'];
@@ -370,6 +402,7 @@ function seedIfEmpty(){
 function setTab(t){
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   ['po','stok','ana','lap'].forEach(v=>document.getElementById('v-'+v).style.display=v===t?'block':'none');
+  if(t==='stok')renderStok();
   if(t==='ana')drawAna();
   if(t==='lap')renderLap();
 }
@@ -442,33 +475,83 @@ function savePo(){
 function delPo(id){if(!confirm('Hapus PO ini?'))return;D.po=D.po.filter(x=>x.id!==id);renderPo();scheduleSave();}
 
 /* ====== STOK ====== */
+let editGi=-1,editIi=-1,stokQ='';
 function renderStok(){
-  const el=document.getElementById('stok-list');
-  el.innerHTML=D.stok.map((g,gi)=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)">
-    <div class="row" style="justify-content:space-between;margin-bottom:6px">
-      <h3 style="margin:0;color:var(--tx);font-size:15px">${g.nm}</h3>
-      <button class="btn sm rd" onclick="delGrup(${gi})">Hapus Jenis</button>
+  stokQ=(document.getElementById('sq').value||'').toLowerCase();
+  const list=D.stok.filter(g=>!stokQ||g.nm.toLowerCase().includes(stokQ)||g.items.some(it=>(it.u||'').toLowerCase().includes(stokQ)));
+  const totalPcs=D.stok.reduce((s,g)=>s+g.items.reduce((x,it)=>x+(+it.c||0),0),0);
+  const totalVar=D.stok.reduce((s,g)=>s+g.items.length,0);
+  const kosong=D.stok.reduce((s,g)=>s+g.items.filter(it=>!(+it.c)).length,0);
+  document.getElementById('s-n').textContent=D.stok.length;
+  document.getElementById('s-v').textContent=totalVar;
+  document.getElementById('s-t').textContent=totalPcs;
+  document.getElementById('s-k').textContent=kosong;
+  document.getElementById('stok-list').innerHTML=list.map((g,gi)=>{
+    const giReal=D.stok.indexOf(g);
+    const pcs=g.items.reduce((x,it)=>x+(+it.c||0),0);
+    return `<div class="card" style="margin:0">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)">
+      <h3 style="margin:0;color:var(--acc);font-size:16px">${g.nm}</h3>
+      <div class="row" style="margin:0">
+        <button class="btn sm gh" onclick="openGrup(${giReal})">Edit</button>
+        <button class="btn sm rd" onclick="delGrup(${giReal})">Hapus</button>
+      </div>
     </div>
-    ${g.items.map((it,ii)=>`<div class="stokrow">
-      <span class="nm2">${it.u}</span>
-      <button class="btn sm gh" onclick="stokCh(${gi},${ii},-1)">−</button>
-      <input class="qty" type="number" value="${it.c}" onchange="stokSet(${gi},${ii},this.value)">
-      <button class="btn sm gh" onclick="stokCh(${gi},${ii},1)">+</button>
-      <span style="color:var(--mut);font-size:12px">pcs</span>
-      <button class="btn sm rd" style="margin-left:auto" onclick="delUk(${gi},${ii})">✕</button>
-    </div>`).join('')}
-    <div class="row" style="margin-top:8px">
-      <input id="nu-${gi}" placeholder="Ukuran baru, mis. 100x210" style="max-width:220px">
-      <button class="btn sm gh" onclick="addUk(${gi})">+ Ukuran</button>
+    <div style="font-size:12px;color:var(--mut);margin-bottom:10px">${g.items.length} ukuran · total ${pcs} pcs</div>
+    ${g.items.map((it,ii)=>{
+      const iiReal=g.items.indexOf(it);
+      const cnt=+it.c||0, low=cnt===0;
+      return `<div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;background:var(--bg2);margin-bottom:8px;border:1px solid ${low?'rgba(255,84,112,.4)':'var(--line)'}">
+        <div style="flex:1;min-width:0">
+          <b style="font-size:14px">${it.u}</b>
+          ${low?'<span class="tag t-tidak" style="margin-left:6px">habis</span>':''}
+        </div>
+        <b style="font-size:17px;color:${low?'var(--warn)':'var(--acc2)'};min-width:34px;text-align:center">${cnt}</b>
+        <button class="btn sm gh" onclick="stokCh(${giReal},${iiReal},-1)">−</button>
+        <button class="btn sm gh" onclick="stokCh(${giReal},${iiReal},1)">+</button>
+        <button class="btn sm gh" onclick="openUk(${giReal},${iiReal})">Edit</button>
+        <button class="btn sm rd" onclick="delUk(${giReal},${iiReal})">✕</button>
+      </div>`;}).join('')}
+    <div class="row" style="margin-top:6px">
+      <button class="btn sm gh" style="width:100%" onclick="openUk(${giReal},-1)">+ Tambah Ukuran</button>
     </div>
-  </div>`).join('');
+  </div>`;}).join('');
+  document.getElementById('e-stok').style.display=list.length?'none':'block';
 }
 function stokCh(gi,ii,d){D.stok[gi].items[ii].c=Math.max(0,(+D.stok[gi].items[ii].c||0)+d);renderStok();scheduleSave();}
-function stokSet(gi,ii,v){D.stok[gi].items[ii].c=Math.max(0,+v||0);scheduleSave();}
-function addUk(gi){const v=document.getElementById('nu-'+gi).value.trim();if(!v)return;D.stok[gi].items.push({u:v,c:0});renderStok();scheduleSave();}
-function delUk(gi,ii){D.stok[gi].items.splice(ii,1);renderStok();scheduleSave();}
-function addGrup(){const v=prompt('Nama jenis barang:');if(!v)return;D.stok.push({nm:v,items:[]});renderStok();scheduleSave();}
-function delGrup(gi){if(!confirm('Hapus jenis '+D.stok[gi].nm+'?'))return;D.stok.splice(gi,1);renderStok();scheduleSave();}
+function openGrup(gi){
+  editGi=(gi===undefined?-1:gi);
+  document.getElementById('sg-title').textContent=editGi>=0?'Edit Jenis: '+D.stok[editGi].nm:'Jenis Barang Baru';
+  document.getElementById('sg-nm').value=editGi>=0?D.stok[editGi].nm:'';
+  document.getElementById('m-sgrp').classList.add('on');
+  setTimeout(()=>document.getElementById('sg-nm').focus(),50);
+}
+function closeSgrp(){document.getElementById('m-sgrp').classList.remove('on');}
+function saveGrup(){
+  const v=document.getElementById('sg-nm').value.trim();
+  if(!v){alert('Nama jenis wajib diisi');return;}
+  if(editGi>=0)D.stok[editGi].nm=v; else D.stok.push({nm:v,items:[]});
+  closeSgrp();renderStok();scheduleSave();
+}
+function delGrup(gi){if(!confirm('Hapus jenis '+D.stok[gi].nm+' beserta semua ukurannya?'))return;D.stok.splice(gi,1);renderStok();scheduleSave();}
+function openUk(gi,ii){
+  editGi=gi;editIi=ii;
+  document.getElementById('su-title').textContent=ii>=0?'Edit Ukuran: '+D.stok[gi].items[ii].u:'Tambah Ukuran — '+D.stok[gi].nm;
+  document.getElementById('su-u').value=ii>=0?D.stok[gi].items[ii].u:'';
+  document.getElementById('su-c').value=ii>=0?D.stok[gi].items[ii].c:0;
+  document.getElementById('m-suk').classList.add('on');
+  setTimeout(()=>document.getElementById('su-u').focus(),50);
+}
+function closeSuk(){document.getElementById('m-suk').classList.remove('on');}
+function saveUk(){
+  const u=document.getElementById('su-u').value.trim();
+  if(!u){alert('Ukuran wajib diisi');return;}
+  const cc=Math.max(0,+document.getElementById('su-c').value||0);
+  if(editIi>=0){D.stok[editGi].items[editIi].u=u;D.stok[editGi].items[editIi].c=cc;}
+  else D.stok[editGi].items.push({u,c:cc});
+  closeSuk();renderStok();scheduleSave();
+}
+function delUk(gi,ii){if(!confirm('Hapus ukuran '+D.stok[gi].items[ii].u+'?'))return;D.stok[gi].items.splice(ii,1);renderStok();scheduleSave();}
 
 /* ====== LEADS / ANALISA ====== */
 function renderLeads(){
@@ -718,6 +801,7 @@ function aiMsg(role,txt){
 }
 function aiContext(){
   const rp2=n=>'Rp'+(n||0).toLocaleString('id-ID');
+  D.po=D.po||[];D.stok=D.stok||[];D.leads=D.leads||[];
   const po=D.po.map(p=>`${p.no} | ${p.tgl||'-'} | ${p.nama} | ${p.produk} | ${rp2(p.biaya)} | DP ${rp2(p.dp)} | ${p.status}`);
   const stok=D.stok.map(g=>g.nm+': '+g.items.map(i=>i.u+'='+i.c).join(', '));
   const leads=D.leads.map(l=>`${l.tgl||'-'} | ${l.nama} | ${l.sumber} | ${l.status==='jadi'?'JADI BELI':'TIDAK'} | ${l.produk||''}`);
@@ -747,8 +831,9 @@ async function sendAI(){
         temperature:0.4,max_tokens:600
       })
     });
-    if(!r.ok)throw new Error('API '+r.status);
     const j=await r.json();
+    if(!r.ok||j.error)throw new Error(j.error?j.error.message:'API '+r.status);
+    if(!j.choices||!j.choices[0])throw new Error('Respons AI tidak valid');
     const ans=j.choices[0].message.content;
     think.textContent=ans;
     aiHist.push({role:'assistant',content:ans});

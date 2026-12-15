@@ -202,12 +202,13 @@ canvas{width:100%;display:block}
     </div>
     <div class="tblwrap"><table id="t-lead"></table><div class="empty" id="e-lead" style="display:none">Belum ada data calon pembeli.</div></div>
   </div>
-  <div class="grid g2">
-    <div class="card"><h2>Funnel Konversi</h2><canvas id="c-fun" height="150"></canvas></div>
-    <div class="card"><h2>Sumber Calon</h2><canvas id="c-src" height="150"></canvas></div>
-    <div class="card"><h2>Faktor Beli</h2><canvas id="c-fb" height="220"></canvas></div>
-    <div class="card"><h2>Faktor Tidak Beli</h2><canvas id="c-ft" height="220"></canvas></div>
-    <div class="card" style="grid-column:1/-1"><h2>Tren Bulanan</h2><canvas id="c-tren" height="200"></canvas></div>
+  <div class="card">
+    <h2>🎯 Faktor Tidak Beli</h2>
+    <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;justify-content:center">
+      <canvas id="c-pie" width="240" height="240" style="max-width:240px"></canvas>
+      <div id="pie-leg" style="min-width:220px"></div>
+    </div>
+    <div class="empty" id="e-pie" style="display:none">Belum ada data "tidak jadi".</div>
   </div>
 </div>
 
@@ -227,7 +228,6 @@ canvas{width:100%;display:block}
       <div class="kpi a"><span>Total Transaksi</span><b id="l-n">0</b></div>
       <div class="kpi g"><span>Nilai Semua</span><b id="l-val">Rp0</b></div>
       <div class="kpi y"><span>Lunas</span><b id="l-l">0</b></div>
-      <div class="kpi r"><span>Sisa (proses)</span><b id="l-s">Rp0</b></div>
     </div>
     <div id="lap-list"></div>
   </div>
@@ -286,14 +286,12 @@ canvas{width:100%;display:block}
     <div class="fld"><label>No. WhatsApp</label><input id="l-wa"></div>
   </div>
   <div class="row" style="margin-bottom:10px">
-    <div class="fld"><label>Sumber</label><select id="l-sumber"><option>FB Gratis</option><option>FB Ads</option><option>WA Langsung</option><option>Instagram</option><option>Rekomendasi</option><option>Lainnya</option></select></div>
+    <div class="fld"><label>Sumber</label><select id="l-sumber"><option>FB Gratis</option><option>FB Berbayar</option></select></div>
     <div class="fld"><label>Status</label><select id="l-status"><option value="jadi">Jadi Beli</option><option value="tidak">Tidak Jadi</option></select></div>
   </div>
   <div style="margin-bottom:10px"><label>Produk Diminati</label><input id="l-produk"></div>
   <div style="margin-bottom:10px"><label>Tanggal</label><input type="date" id="l-tgl"></div>
-  <div style="margin-bottom:10px"><label>Faktor BELI (centang yang berlaku)</label>
-    <div class="fchk" id="l-beli"></div></div>
-  <div style="margin-bottom:14px"><label>Faktor TIDAK BELI</label>
+  <div style="margin-bottom:14px"><label>Faktor TIDAK BELI (centang yang berlaku)</label>
     <div class="fchk" id="l-tidak"></div></div>
   <div style="margin-bottom:14px"><label>Catatan</label><input id="l-note"></div>
   <div class="row" style="justify-content:flex-end">
@@ -308,8 +306,7 @@ canvas{width:100%;display:block}
 const FB_URL = 'https://tokopintu-4da1f-default-rtdb.asia-southeast1.firebasedatabase.app/';
 const AI_KEY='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';
 const ADMIN_HASH = '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918';
-const FAKTOR_BELI = ['Harga nego & cocok','Custom ukuran','DP 50% bisa','Komunikasi langsung pemilik','Rekomendasi orang','Butuh cepat & ready'];
-const FAKTOR_TIDAK = ['Terlalu jauh / sulit cek bahan','Harga di luar budget','Nawar ekstrem','Tanya keluarga dulu','Beli ke kompetitor','Butuh cepat (stok kosong)'];
+const FAKTOR_TIDAK = ['Butuh cepat','Sulit cek bahan','Minta harga murah'];
 
 let D = {po:[],stok:[],leads:[]};
 let editPoId=null, editLeadId=null, es=null;
@@ -337,7 +334,7 @@ async function fbGet(){
   const r=await fetch(FB_URL+'.json');
   if(!r.ok)throw new Error('get '+r.status);
   const j=await r.json();
-  if(j&&j.toko){D.po=j.toko.po||[];D.stok=j.toko.stok||[];D.leads=j.toko.leads||[];}
+  if(j&&j.toko){D.po=Array.isArray(j.toko.po)?j.toko.po:[];D.stok=Array.isArray(j.toko.stok)?j.toko.stok:[];D.leads=Array.isArray(j.toko.leads)?j.toko.leads:[];}
 }
 async function fbSave(){
   sync('☁️ menyimpan…');
@@ -477,6 +474,11 @@ function delPo(id){if(!confirm('Hapus PO ini?'))return;D.po=D.po.filter(x=>x.id!
 /* ====== STOK ====== */
 let editGi=-1,editIi=-1,stokQ='';
 function renderStok(){
+  if(!Array.isArray(D.stok))D.stok=[];
+  D.stok=D.stok.filter(Boolean);
+  D.stok.forEach(g=>{if(!Array.isArray(g.items))g.items=[];});
+  if(!Array.isArray(D.po))D.po=[];
+  if(!Array.isArray(D.leads))D.leads=[];
   stokQ=(document.getElementById('sq').value||'').toLowerCase();
   const list=D.stok.filter(g=>!stokQ||g.nm.toLowerCase().includes(stokQ)||g.items.some(it=>(it.u||'').toLowerCase().includes(stokQ)));
   const totalPcs=D.stok.reduce((s,g)=>s+g.items.reduce((x,it)=>x+(+it.c||0),0),0);
@@ -565,7 +567,7 @@ function renderLeads(){
       <td><span class="tag t-${l.status==='jadi'?'jadi':'tidak'}">${l.status==='jadi'?'Jadi Beli':'Tidak Jadi'}</span></td>
       <td>${l.produk||''}</td>
       <td>${l.tgl||''}</td>
-      <td style="font-size:11px;color:var(--mut)">${(l.beli||[]).concat(l.tidak||[]).join(', ')}</td>
+      <td style="font-size:11px;color:var(--mut)">${(l.tidak||[]).join(', ')}</td>
       <td class="row">
         <button class="btn sm gh" onclick="openLead('${l.id}')">Edit</button>
         <button class="btn sm rd" onclick="delLead('${l.id}')">✕</button>
@@ -584,7 +586,6 @@ function openLead(id){
   document.getElementById('l-tgl').value=l?l.tgl||'':new Date().toISOString().slice(0,10);
   document.getElementById('l-note').value=l?l.note||'':'';
   const mk=(arr,sel,key)=>arr.map(f=>`<label><input type="checkbox" value="${f}" ${sel&&sel.includes(f)?'checked':''}>${f}</label>`).join('');
-  document.getElementById('l-beli').innerHTML=mk(FAKTOR_BELI,l?l.beli:null);
   document.getElementById('l-tidak').innerHTML=mk(FAKTOR_TIDAK,l?l.tidak:null);
   document.getElementById('m-lead').classList.add('on');
 }
@@ -592,7 +593,7 @@ function saveLead(){
   const g=id=>document.getElementById(id).value;
   const pick=cid=>[...document.querySelectorAll(cid+' input:checked')].map(i=>i.value);
   const obj={nama:g('l-nama').trim(),wa:g('l-wa').trim(),sumber:g('l-sumber'),status:g('l-status'),
-    produk:g('l-produk').trim(),tgl:g('l-tgl'),beli:pick('#l-beli'),tidak:pick('#l-tidak'),note:g('l-note').trim()};
+    produk:g('l-produk').trim(),tgl:g('l-tgl'),tidak:pick('#l-tidak'),note:g('l-note').trim()};
   if(!obj.nama){alert('Nama wajib diisi');return;}
   if(editLeadId){const i=D.leads.findIndex(x=>x.id===editLeadId);D.leads[i]={...D.leads[i],...obj};}
   else D.leads.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...obj});
@@ -611,54 +612,33 @@ function drawAna(){
   document.getElementById('a-j').textContent=j;
   document.getElementById('a-t').textContent=t;
   document.getElementById('a-c').textContent=n?Math.round(j/n*100)+'%':'0%';
-  // funnel
-  let[x,w,h]=cv('c-fun');
-  const seg=[['Calon',n,'#4f7cff'],['Jadi',j,'#22d3a5'],['Tidak',t,'#ff5470']];
-  const mx=Math.max(n,1);
-  seg.forEach((s,i)=>{
-    const bw=w*(s[1]/mx)*0.9;
-    x.fillStyle=s[2];x.globalAlpha=.9;
-    x.fillRect(0,i*(h/3)+6,bw,h/3-14);
-    x.globalAlpha=1;x.fillStyle='#e8ecff';x.font='600 12px Segoe UI';
-    x.fillText(s[0]+' — '+s[1],bw+8,i*(h/3)+h/6+6);
+  const cols=['#ff5470','#f5c451','#22d3a5'];
+  const norm=v=>({'Butuh cepat (stok kosong)':'Butuh cepat','Terlalu jauh / sulit cek bahan':'Sulit cek bahan','Harga di luar budget':'Minta harga murah','Nawar ekstrem':'Minta harga murah'})[v]||v;
+  const counts=FAKTOR_TIDAK.map((f,i)=>({f,c:D.leads.filter(l=>l.status!=='jadi'&&(l.tidak||[]).map(norm).includes(f)).length,col:cols[i]}));
+  const tot=counts.reduce((s,x)=>s+x.c,0);
+  const leg=document.getElementById('pie-leg'), empty=document.getElementById('e-pie'), cv=document.getElementById('c-pie');
+  if(!tot){empty.style.display='block';cv.style.display='none';leg.innerHTML='';return;}
+  empty.style.display='none';cv.style.display='block';
+  const x=cv.getContext('2d');const dpr=devicePixelRatio||1;
+  const sz=240;cv.width=sz*dpr;cv.height=sz*dpr;cv.style.width=sz+'px';cv.style.height=sz+'px';
+  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,sz,sz);
+  let ang=-Math.PI/2;
+  counts.forEach(k=>{
+    if(!k.c)return;
+    const a2=ang+(k.c/tot)*Math.PI*2;
+    x.beginPath();x.moveTo(sz/2,sz/2);x.arc(sz/2,sz/2,sz/2-6,ang,a2);x.closePath();
+    x.fillStyle=k.col;x.fill();
+    x.strokeStyle='#0b1020';x.lineWidth=3;x.stroke();
+    ang=a2;
   });
-  // sumber (bar horizontal)
-  let[x2,w2,h2]=cv('c-src');
-  const sc={};D.leads.forEach(l=>sc[l.sumber||'Lainnya']=(sc[l.sumber||'Lainnya']||0)+1);
-  const ent=Object.entries(sc);const mx2=Math.max(...ent.map(e=>e[1]),1);
-  ent.forEach((e,i)=>{
-    const y=i*(h2/ent.length)+4, bh=h2/ent.length-10;
-    x2.fillStyle='#4f7cff';x2.globalAlpha=.9;
-    x2.fillRect(0,y,w2*(e[1]/mx2)*0.75,bh);
-    x2.globalAlpha=1;x2.fillStyle='#e8ecff';x2.font='600 12px Segoe UI';
-    x2.fillText(e[0]+' ('+e[1]+')',w2*(e[1]/mx2)*0.75+8,y+bh-3);
-  });
-  // faktor beli / tidak
-  const cnt=(key)=>{const m={};D.leads.forEach(l=>(l[key]||[]).forEach(f=>m[f]=(m[f]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1]);};
-  barH('c-fb',cnt('beli'),'#22d3a5');
-  barH('c-ft',cnt('tidak'),'#ff5470');
-  // tren bulanan
-  let[x3,w3,h3]=cv('c-tren');
-  const mo={};D.leads.forEach(l=>{const k=(l.tgl||'').slice(0,7);if(!k)return;
-    mo[k]=mo[k]||{m:0,j:0,t:0};mo[k].m++;if(l.status==='jadi')mo[k].j++;else mo[k].t++;});
-  const keys=Object.keys(mo).sort();
-  if(keys.length){
-    const mx3=Math.max(...keys.map(k=>mo[k].m),1);
-    const pad=30,bw=(w3-pad)/keys.length;
-    x3.strokeStyle='#25305c';x3.beginPath();x3.moveTo(pad,4);x3.lineTo(pad,h3-20);x3.stroke();
-    keys.forEach((k,i)=>{
-      const cx=pad+i*bw+bw/2;
-      const bh=(mo[k].m/mx3)*(h3-40);
-      x3.fillStyle='#4f7cff';x3.fillRect(cx-bw*0.28,h3-20-bh,bw*0.24,bh);
-      const jh=(mo[k].j/mx3)*(h3-40);
-      x3.fillStyle='#22d3a5';x3.fillRect(cx+bw*0.02,h3-20-jh,bw*0.24,jh);
-      const th=(mo[k].t/mx3)*(h3-40);
-      x3.fillStyle='#ff5470';x3.globalAlpha=.85;x3.fillRect(cx+bw*0.02,h3-20-jh-th,bw*0.08,th);x3.globalAlpha=1;
-      x3.fillStyle='#8e9ac4';x3.font='11px Segoe UI';
-      const lab=new Date(k+'-01').toLocaleDateString('id-ID',{month:'short',year:'numeric'});
-      x3.fillText(lab,cx-18,h3-6);
-    });
-  }
+  x.beginPath();x.arc(sz/2,sz/2,46,0,Math.PI*2);x.fillStyle='#151d3a';x.fill();
+  x.fillStyle='#e8ecff';x.font='700 20px Segoe UI';x.textAlign='center';
+  x.fillText(String(tot),sz/2,sz/2+7);
+  x.font='500 10px Segoe UI';x.fillStyle='#8e9ac4';x.fillText('TIDAK JADI',sz/2,sz/2+22);
+  leg.innerHTML=counts.map(k=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+    <span style="width:14px;height:14px;border-radius:4px;background:${k.col};display:inline-block"></span>
+    <span style="font-size:14px">${k.f}</span>
+    <b style="margin-left:auto;color:var(--acc)">${k.c} ${tot?'('+Math.round(k.c/tot*100)+'%)':''}</b></div>`).join('');
 }
 function barH(id,ent,color){
   let[x,w,h]=cv(id);if(!ent.length){x.fillStyle='#8e9ac4';x.font='12px Segoe UI';x.fillText('Belum ada data',10,20);return;}
@@ -708,7 +688,7 @@ function renderLap(){
   document.getElementById('l-n').textContent=totN;
   document.getElementById('l-val').textContent=rp(totV);
   document.getElementById('l-l').textContent=totL;
-  document.getElementById('l-s').textContent=rp(totS);
+
   document.getElementById('lap-list').innerHTML=keys.length?keys.map(k=>{
     const x=g[k];
     return '<div class="card" style="margin-bottom:10px">'+

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TokoPintu — Customer Orders</title>
+<meta http-equiv="Cache-Control" content="no-store">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0D12;--panel:#12151d;--txt:#EDEFF5;--mut:#8f97a6;--acc:#FF8A1E;--acc2:#ffb15c;--teal:#2DD4BF;--line:#20242e;--r:20px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+body{background:var(--bg);color:var(--txt);padding-bottom:64px}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;background:
+ radial-gradient(600px 320px at 85% -8%,rgba(255,138,30,.16),transparent),
+ radial-gradient(520px 300px at 0% 108%,rgba(255,138,30,.10),transparent)}
+.wrap{max-width:620px;margin:0 auto;padding:0 20px 40px;position:relative}
+header{display:flex;align-items:center;gap:12px;padding:22px 0}
+.mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--acc),#c96a10);
+ box-shadow:0 0 22px rgba(255,138,30,.45);color:#1a0d02;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;font-family:'Sora'}
+header b{font-family:'Sora';font-size:18px}
+header span{font-size:10.5px;color:var(--mut);display:block;letter-spacing:3px}
+#sync{margin-left:auto;font-size:11.5px;color:var(--mut)}
+#sync.ok{color:var(--acc2);text-shadow:0 0 10px rgba(255,177,92,.4)}
+.hero{padding:26px 0 10px}
+h1{font-family:'Sora';font-size:32px;line-height:1.15;letter-spacing:-.5px}
+h1 span{color:var(--acc);text-shadow:0 0 24px rgba(255,138,30,.5)}
+.hero p{color:var(--mut);font-size:13.5px;margin:8px 0 26px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:40px}
+.stat{background:linear-gradient(180deg,var(--panel),rgba(18,21,29,.6));border:1px solid var(--line);
+ border-radius:var(--r);padding:18px 8px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.stat b{font-family:'Sora';font-size:26px;display:block;color:var(--acc);text-shadow:0 0 16px rgba(255,138,30,.45)}
+.stat span{font-size:12px;color:var(--mut)}
+h2{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mut);font-weight:800;
+ letter-spacing:3px;text-transform:uppercase;margin:0 0 18px}
+h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.sec{margin-bottom:44px}
+.order{background:linear-gradient(180deg,var(--panel),rgba(18,21,29,.5));border:1px solid var(--line);
+ border-radius:var(--r);padding:20px 22px;margin-bottom:18px;position:relative;overflow:hidden;
+ transition:.25s;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.order::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+ background:linear-gradient(180deg,var(--acc),transparent);opacity:.8}
+.order:hover{border-color:rgba(255,138,30,.5);transform:translateY(-2px);box-shadow:0 14px 36px rgba(0,0,0,.45),0 0 24px rgba(255,138,30,.12)}
+.orow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pname{font-size:12.5px;color:var(--mut);letter-spacing:.3px}
+.cname{font-family:'Sora';font-size:19px;margin-top:5px;letter-spacing:.2px}
+.cname small{font-size:13px;color:var(--acc);font-family:'Plus Jakarta Sans';font-weight:700}
+.badge{font-size:10.5px;font-weight:800;padding:6px 13px;border-radius:99px;white-space:nowrap;letter-spacing:.5px}
+.b-done{background:rgba(45,212,191,.13);color:var(--teal);box-shadow:0 0 14px rgba(45,212,191,.15)}
+.b-run{background:rgba(255,138,30,.15);color:var(--acc2);box-shadow:0 0 14px rgba(255,138,30,.2)}
+.meta{font-size:12px;color:var(--mut);margin-top:10px}
+.empty{text-align:center;color:var(--mut);padding:30px;font-size:13px}
+.priv{font-size:10.5px;color:var(--mut);text-align:center;margin-top:10px}
+/* TICKER */
+.ticker{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(10,12,16,.92);
+ backdrop-filter:blur(8px);border-top:1px solid rgba(255,138,30,.35);display:flex;align-items:stretch;height:44px}
+.tlabel{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--acc),#c96a10);
+ color:#1a0d02;font-family:'Sora';font-weight:700;font-size:11.5px;padding:0 16px;letter-spacing:1px;
+ box-shadow:0 0 18px rgba(255,138,30,.5);white-space:nowrap}
+.tview{overflow:hidden;flex:1;display:flex;align-items:center}
+.tview span{display:inline-block;white-space:nowrap;font-size:12.5px;color:#c9d1de;animation:tick 45s linear infinite}
+@keyframes tick{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.dot{font-style:normal;color:var(--acc);font-size:9px;margin:0 8px;opacity:.8;vertical-align:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="mark">TP</div>
+  <div><b>TokoPintu</b><span>ORDER LINE</span></div>
+  <span id="sync">⏳</span>
+</header>
+
+<div class="hero">
+  <h1>Order <span>Pelanggan</span></h1>
+  <p>Update pesanan Oktober 2026 hingga terkini — berjalan & selesai, langsung dari sistem.</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><b id="s-t">0</b><span>Total</span></div>
+  <div class="stat"><b id="s-d">0</b><span>Selesai</span></div>
+  <div class="stat"><b id="s-r">0</b><span>Berjalan</span></div>
+</div>
+
+<div class="sec">
+  <h2>🔄 Berjalan</h2>
+  <div id="list-run"></div>
+</div>
+
+<div class="sec">
+  <h2>✅ Selesai</h2>
+  <div id="list-done"></div>
+</div>
+
+<p class="priv">🔒 Privasi pelanggan dijaga · © 2026 TokoPintu</p>
+</div>
+
+<div class="ticker">
+  <div class="tlabel">⚡ LIVE</div>
+  <div class="tview"><span id="tk"></span></div>
+</div>
+
+<script>
+const FB_URL='https://tokopintu-4da1f-default-rtdb.asia-southeast1.firebasedatabase.app/';
+const KOTA=['Jakarta Utara','Jakarta Selatan','Jakarta Timur','Jakarta Barat','Jakarta Pusat','Bekasi','Depok','Bogor','Tangerang'];
+function panggilan(nm){
+  const w=String(nm||'').trim().split(/\s+/).filter(Boolean);
+  const depan=w[0]||'Pelanggan';
+  const ini=w[1]?(w[1][0].toUpperCase()+'.'):'';
+  return {depan,full:ini?depan+' '+ini:depan};
+}
+function area(a){
+  const s=String(a||'').toLowerCase();
+  for(const k of KOTA){if(s.includes(k.toLowerCase()))return k;}
+  if(s.includes('kalibata')||s.includes('ragunan')||s.includes('duren sawit')||s.includes('jakarta'))return 'Jakarta';
+  if(s.includes('bekasi')||s.includes('jatiwarna')||s.includes('pondok ungu'))return 'Bekasi';
+  if(s.includes('depok'))return 'Depok';if(s.includes('bogor'))return 'Bogor';
+  if(s.includes('tangerang'))return 'Tangerang';
+  return 'Jabodetabek';
+}
+const IBU=['shepy','sepy','siti','nur','dewi','ratna','lina','ida','yuni','wati'];
+function sapaan(p){
+  if(p.sapaan)return p.sapaan;
+  const n=String(p.nama||'').toLowerCase();
+  return IBU.some(x=>n.includes(x))?'Ibu':'Bapak';
+}
+function fmt(p){
+  const done=(p.status||'')==='lunas';
+  const prod=String(p.produk||'Pesanan Custom').trim().slice(0,90);
+  const w=panggilan(p.nama);
+  w.title=sapaan(p);
+  return {prod,who:w,area:area(p.alamat),done,
+    tgl:p.target?((done?'':'Target ')+p.target):('Masuk '+p.tgl),status:p.status||'proses'};
+}
+function render(list){
+  const run=list.filter(o=>!o.done), done=list.filter(o=>o.done);
+  document.getElementById('s-t').textContent=list.length;
+  document.getElementById('s-d').textContent=done.length;
+  document.getElementById('s-r').textContent=run.length;
+  const card=o=>`<div class="order"><div class="orow">
+    <div>
+      <div class="pname">${o.prod}</div>
+      <div class="cname">${o.who.title} ${o.who.depan} <small>${o.who.who?o.who.who.split(' ').pop():''}</small></div>
+    </div>
+    <span class="badge ${o.done?'b-done':'b-run'}">${o.done?'SELESAI':o.status==='selesai'?'FINISHING':'DIKERJAKAN'}</span>
+  </div>
+  <div class="meta">${o.area} · ${o.tgl}</div></div>`;
+  document.getElementById('list-run').innerHTML=run.map(card).join('')||'<div class="empty">Tidak ada order berjalan.</div>';
+  document.getElementById('list-done').innerHTML=done.sort((a,b)=>String(b.tgl).localeCompare(a.tgl)).map(card).join('')||'<div class="empty">Belum ada.</div>';
+  // ticker
+  const promo=['🔥 Custom ukuran & model — sesuai request kamu','🚚 Pengiriman sampai lokasi seluruh Jabodetabek','💬 Konsultasi & pengukuran gratis — DM Instagram @sgencorp.id','✨ Pengerjaan presisi, finishing rapi, tepat waktu','🏠 Berjalan sejak 2023 hingga saat ini','⭐ Terima kasih sudah mempercayakan proyeknya ke TokoPintu'];
+  const one=promo.join('<i class="dot">●</i>');
+  document.getElementById('tk').innerHTML=(one+'<i class="dot">●</i>').repeat(2);
+}
+async function load(){
+  try{
+    const r=await fetch(FB_URL+'toko.json',{cache:'no-store'});
+    const j=await r.json();
+    const po=(j&&Array.isArray(j.po))?j.po:[];
+    render(po.map(fmt));
+    const s=document.getElementById('sync');s.textContent='✅ live';s.className='ok';
+  }catch(e){document.getElementById('sync').textContent='⚠️ offline';}
+}
+load();setInterval(load,15000);
+</script>
+</body>
+</html>

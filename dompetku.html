@@ -68,6 +68,8 @@ td{padding:9px 8px;border-bottom:1px solid rgba(32,36,46,.6);vertical-align:top;
 @keyframes doa{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 @media(max-width:560px){.fld{min-width:100%}}
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 </head>
 <body>
 
@@ -248,6 +250,20 @@ td{padding:9px 8px;border-bottom:1px solid rgba(32,36,46,.6);vertical-align:top;
 
 <script>
 const FB_URL='https://tokopintu-4da1f-default-rtdb.asia-southeast1.firebasedatabase.app/';
+
+/* FIREBASE AUTH PRIVAT */
+let FBTOK='';
+async function fbAuth(){
+  try{
+    firebase.initializeApp({apiKey:'AIzaSyBpqu279ZyE-XWkgMR-DfiXJveElYOr8oE',authDomain:'tokopintu-4da1f.firebaseapp.com',databaseURL:'https://tokopintu-4da1f-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'tokopintu-4da1f'});
+    const cred=await firebase.auth().signInAnonymously();
+    FBTOK=await cred.user.getIdToken();
+    firebase.auth().onIdTokenChanged(u=>{if(u)u.getIdToken().then(t=>{FBTOK=t;})});
+    return true;
+  }catch(e){console.error('auth',e);return false;}
+}
+function fbu(p){return FB_URL+p+(FBTOK?'?auth='+encodeURIComponent(FBTOK):'');}
+
 const ADMIN_HASH='8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918';
 const KAT_IN=['Omzet Usaha','DP Pelanggan','Pelunasan','Gaji/Upah Lain','Bonus','Lainnya'];
 const KAT_OUT=['Bahan Baku','Operasional','Gaji Karyawan','Ongkir/Kirim','Iklan/Marketing','Sewa/Tagihan','Makan/Transport','Alat/Perlengkapan','Lainnya'];
@@ -263,7 +279,7 @@ async function tryGate(){
   else document.getElementById('gerr').textContent='Kata sandi salah.';
 }
 document.getElementById('gpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryGate()});
-function enter(){document.getElementById('gate').style.display='none';document.getElementById('app').style.display='block';init();}
+function enter(){document.getElementById('gate').style.display='none';document.getElementById('app').style.display='block';fbAuth().then(()=>init());}
 if(sessionStorage.getItem('dk_auth')==='1')enter();
 function logout(){sessionStorage.removeItem('dk_auth');location.reload();}
 
@@ -286,14 +302,14 @@ function setTab(t){
 
 /* FIREBASE */
 async function fbGet(){
-  const r=await fetch(FB_URL+'keuangan.json',{cache:'no-store'});
+  const r=await fetch(fbu('keuangan.json'),{cache:'no-store'});
   const j=await r.json();
   if(j){D.tx=Array.isArray(j.tx)?j.tx:(j.tx?Object.values(j.tx):[]);D.aset=Array.isArray(j.aset)?j.aset:(j.aset?Object.values(j.aset):[]);D.hutang=Array.isArray(j.hutang)?j.hutang:(j.hutang?Object.values(j.hutang):[]);}
 }
 async function fbSave(){
   sync('⏳ simpan…');
   try{
-    const r=await fetch(FB_URL+'keuangan.json',{method:'PATCH',headers:{'Content-Type':'application/json'},
+    const r=await fetch(fbu('keuangan.json'),{method:'PATCH',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({tx:D.tx,aset:D.aset,hutang:D.hutang||[],updatedAt:Date.now()})});
     if(!r.ok)throw 0;
     sync('✅ tersimpan');

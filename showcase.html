@@ -49,8 +49,16 @@ h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .b-done{background:rgba(45,212,191,.13);color:var(--teal);box-shadow:0 0 14px rgba(45,212,191,.15)}
 .b-run{background:rgba(255,138,30,.15);color:var(--acc2);box-shadow:0 0 14px rgba(255,138,30,.2)}
 .meta{font-size:12px;color:var(--mut);margin-top:10px}
+.morebox{max-height:420px;overflow-y:auto;border:1px solid var(--line);border-radius:var(--r);
+ padding:6px 14px;background:rgba(18,21,29,.35);-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,138,30,.4) transparent}
+.morebox::-webkit-scrollbar{width:5px}
+.morebox::-webkit-scrollbar-thumb{background:rgba(255,138,30,.4);border-radius:99px}
+.morebox .order{box-shadow:none;margin-bottom:12px}
+.morebox .order:hover{transform:none}
+.morelabel{font-size:10px;color:var(--mut);letter-spacing:2px;text-transform:uppercase;text-align:center;padding:8px 0 6px;opacity:.8}
 .empty{text-align:center;color:var(--mut);padding:30px;font-size:13px}
 .priv{font-size:10.5px;color:var(--mut);text-align:center;margin-top:10px}
+#dq:focus{border-color:var(--acc);box-shadow:0 0 14px rgba(255,138,30,.15)}
 /* TICKER */
 .ticker{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(10,12,16,.92);
  backdrop-filter:blur(8px);border-top:1px solid rgba(255,138,30,.35);display:flex;align-items:stretch;height:44px}
@@ -89,6 +97,7 @@ h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--li
 
 <div class="sec">
   <h2>✅ Selesai</h2>
+  <input id="dq" placeholder="🔍 Cari nama / produk / kota…" oninput="render()" style="width:100%;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:11px 14px;font-size:13.5px;outline:none">
   <div id="list-done"></div>
 </div>
 
@@ -133,11 +142,13 @@ function fmt(p){
   const prod=String(p.produk||'Pesanan Custom').trim().slice(0,90);
   const w=panggilan(p.nama);
   w.title=sapaan(p);
-  return {prod,who:w,area:area(p.alamat),done,tglRaw:p.tgl||'',
+  return {prod,who:w,area:area(p.alamat),done,tglRaw:p.tgl||'',raw:String(p.produk||'')+' '+String(p.nama||'')+' '+String(p.alamat||''),
     tgl:p.target?((done?'':'Target ')+p.target):('Masuk '+p.tgl),status:p.status||'proses'};
 }
 function tglOf(o){const t=String(o.rawTarget||o.tgl||'');return t;}
+let CURL=[];
 function render(list){
+  list=list||CURL;
   const sorted=[...list].sort((a,b)=>String(b.tglRaw||'').localeCompare(String(a.tglRaw||'')));
   const run=sorted.filter(o=>!o.done), done=sorted.filter(o=>o.done);
   document.getElementById('s-t').textContent=list.length;
@@ -152,7 +163,9 @@ function render(list){
   </div>
   <div class="meta">${o.area} · ${o.tgl}</div></div>`;
   document.getElementById('list-run').innerHTML=run.map(card).join('')||'<div class="empty">Tidak ada order berjalan.</div>';
-  document.getElementById('list-done').innerHTML=done.map(card).join('')||'<div class="empty">Belum ada.</div>';
+  const q=(document.getElementById('dq').value||'').toLowerCase();
+  const fdone=q?done.filter(o=>(o.prod+' '+o.who.title+' '+o.who.depan+' '+o.area+' '+o.tgl+' '+o.raw).toLowerCase().includes(q)):done;
+  document.getElementById('list-done').innerHTML=(fdone.length?`<div class="morebox">${fdone.map(card).join('')}</div>`:'<div class="empty">'+(q?'Tidak ada hasil untuk pencarian itu.':'Belum ada.')+'</div>');
   // ticker
   const promo=['🔥 Custom ukuran & model — sesuai request kamu','🚚 Pengiriman sampai lokasi seluruh Jabodetabek','💬 Konsultasi & pengukuran gratis — DM Instagram @sgencorp.id','✨ Pengerjaan presisi, finishing rapi, tepat waktu','🏠 Berjalan sejak 2023 hingga saat ini','⭐ Terima kasih sudah mempercayakan proyeknya ke TokoPintu'];
   const one=promo.join('<i class="dot">●</i>');
@@ -163,7 +176,7 @@ async function load(){
     const r=await fetch(FB_URL+'toko.json',{cache:'no-store'});
     const j=await r.json();
     const po=(j&&Array.isArray(j.po))?j.po:[];
-    render(po.map(fmt));
+    CURL=po.map(fmt);render(CURL);
     const s=document.getElementById('sync');s.textContent='✅ live';s.className='ok';
   }catch(e){document.getElementById('sync').textContent='⚠️ offline';}
 }

@@ -120,8 +120,12 @@ function area(a){
 }
 const IBU=['shepy','sepy','siti','nur','dewi','ratna','lina','ida','yuni','wati'];
 function sapaan(p){
-  if(p.sapaan)return p.sapaan;
+  const s=String(p.sapa||p.sapaan||'').toLowerCase();
+  if(s.startsWith('ibu')||s==='mrs'||s.startsWith('hj')||s.startsWith('usth'))return 'Ibu';
+  if(s.startsWith('bapak')||s.startsWith('pak')||s.startsWith('bpk')||s.startsWith('h ')||s.startsWith('ust')||s.startsWith('mr'))return 'Bapak';
   const n=String(p.nama||'').toLowerCase();
+  if(n.startsWith('ibu ')||n.startsWith('hj ')||n.startsWith('mrs ')||n.startsWith('bu '))return 'Ibu';
+  if(n.startsWith('bapak ')||n.startsWith('pak ')||n.startsWith('bpk ')||n.startsWith('h '))return 'Bapak';
   return IBU.some(x=>n.includes(x))?'Ibu':'Bapak';
 }
 function fmt(p){
@@ -129,11 +133,13 @@ function fmt(p){
   const prod=String(p.produk||'Pesanan Custom').trim().slice(0,90);
   const w=panggilan(p.nama);
   w.title=sapaan(p);
-  return {prod,who:w,area:area(p.alamat),done,
+  return {prod,who:w,area:area(p.alamat),done,tglRaw:p.tgl||'',
     tgl:p.target?((done?'':'Target ')+p.target):('Masuk '+p.tgl),status:p.status||'proses'};
 }
+function tglOf(o){const t=String(o.rawTarget||o.tgl||'');return t;}
 function render(list){
-  const run=list.filter(o=>!o.done), done=list.filter(o=>o.done);
+  const sorted=[...list].sort((a,b)=>String(b.tglRaw||'').localeCompare(String(a.tglRaw||'')));
+  const run=sorted.filter(o=>!o.done), done=sorted.filter(o=>o.done);
   document.getElementById('s-t').textContent=list.length;
   document.getElementById('s-d').textContent=done.length;
   document.getElementById('s-r').textContent=run.length;
@@ -146,7 +152,7 @@ function render(list){
   </div>
   <div class="meta">${o.area} · ${o.tgl}</div></div>`;
   document.getElementById('list-run').innerHTML=run.map(card).join('')||'<div class="empty">Tidak ada order berjalan.</div>';
-  document.getElementById('list-done').innerHTML=done.sort((a,b)=>String(b.tgl).localeCompare(a.tgl)).map(card).join('')||'<div class="empty">Belum ada.</div>';
+  document.getElementById('list-done').innerHTML=done.map(card).join('')||'<div class="empty">Belum ada.</div>';
   // ticker
   const promo=['🔥 Custom ukuran & model — sesuai request kamu','🚚 Pengiriman sampai lokasi seluruh Jabodetabek','💬 Konsultasi & pengukuran gratis — DM Instagram @sgencorp.id','✨ Pengerjaan presisi, finishing rapi, tepat waktu','🏠 Berjalan sejak 2023 hingga saat ini','⭐ Terima kasih sudah mempercayakan proyeknya ke TokoPintu'];
   const one=promo.join('<i class="dot">●</i>');

@@ -40,6 +40,10 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}
 th{color:var(--mut);text-align:left;font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:9px 8px;border-bottom:1px solid rgba(37,48,92,.5);vertical-align:top}
 .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.polist::-webkit-scrollbar{width:7px;height:7px}
+.polist::-webkit-scrollbar-thumb{background:rgba(79,124,255,.45);border-radius:99px}
+.polist::-webkit-scrollbar-track{background:rgba(37,48,92,.3);border-radius:99px}
+.polist th{position:sticky;top:0;background:var(--card);z-index:2}
 .tag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:99px;font-weight:600}
 .t-lunas{background:rgba(34,211,165,.15);color:var(--acc2)}
 .t-proses{background:rgba(245,196,81,.15);color:var(--gold)}
@@ -137,7 +141,7 @@ canvas{width:100%;display:block}
       <button class="btn gh" onclick="exportPo()">⬇️ Excel</button>
     </div>
   </div>
-  <div class="card tblwrap"><table id="t-po"></table><div class="empty" id="e-po" style="display:none">Belum ada PO. Klik “+ PO Baru”.</div></div>
+  <div class="card tblwrap polist" style="max-height:560px;overflow-y:auto"><table id="t-po"></table><div class="empty" id="e-po" style="display:none">Belum ada PO. Klik “+ PO Baru”.</div></div>
 </div>
 
 <!-- ================= STOK ================= -->
@@ -202,7 +206,7 @@ canvas{width:100%;display:block}
         <button class="btn sm gr" onclick="exportLeads()">⬇️ Excel</button>
       </div>
     </div>
-    <div class="tblwrap"><table id="t-lead"></table><div class="empty" id="e-lead" style="display:none">Belum ada data calon pembeli.</div></div>
+    <div class="tblwrap polist" style="max-height:460px;overflow-y:auto"><table id="t-lead"></table><div class="empty" id="e-lead" style="display:none">Belum ada data calon pembeli.</div></div>
   </div>
   <div class="card">
     <h2>🎯 Faktor Tidak Beli</h2>
@@ -231,7 +235,7 @@ canvas{width:100%;display:block}
       <div class="kpi g"><span>Nilai Semua</span><b id="l-val">Rp0</b></div>
       <div class="kpi y"><span>Lunas</span><b id="l-l">0</b></div>
     </div>
-    <div id="lap-list"></div>
+    <div id="lap-list" class="polist" style="max-height:560px;overflow-y:auto;padding-right:2px"></div>
   </div>
 </div>
 </div>
@@ -241,7 +245,16 @@ canvas{width:100%;display:block}
 <div class="aipanel" id="aipanel">
   <div class="aihead">🤖 Asisten AI TokoPintu <button class="btn sm gh" style="margin-left:auto" onclick="toggleAI()">✕</button></div>
   <div class="aibody" id="aibody"></div>
+  <div class="aikey" id="aikeybox" style="display:none">
+    🔑 Masukkan API key Groq kamu (konsol.groq.com) — tersimpan di browser ini saja, tidak masuk kode.
+    <input id="aikey" placeholder="gsk_..." onkeydown="if(event.key==='Enter')saveKey()">
+    <div class="row" style="margin-top:8px;justify-content:flex-end">
+      <button class="btn sm" onclick="saveKey()">💾 Simpan Key</button>
+      <button class="btn sm gh" onclick="clearKey()">Hapus Key</button>
+    </div>
+  </div>
   <div class="aiinput">
+    <button class="btn sm gh" id="aikeybtn" onclick="toggleKey()" title="API key">🔑</button>
     <input id="aiq" placeholder="Tanya data PO/stok… (cth: total PO bulan ini)" onkeydown="if(event.key==='Enter')sendAI()">
     <button class="btn sm" onclick="sendAI()">➤</button>
   </div>
@@ -780,12 +793,26 @@ function exportLap(){
 
 /* ====== CHATBOT AI (Groq, gratis) ====== */
 let aiHist=[];
+function toggleKey(){
+  const b=document.getElementById('aikeybox');
+  b.style.display=b.style.display==='none'?'block':'none';
+  if(b.style.display==='block'){document.getElementById('aikey').value=localStorage.getItem('groq_key')||'';document.getElementById('aikey').focus();}
+}
+function saveKey(){
+  const k=document.getElementById('aikey').value.trim();
+  if(k){localStorage.setItem('groq_key',k);aiMsg('a','✅ Key tersimpan di browser ini. Sekarang bot pakai AI Groq.');}
+  else aiMsg('a','⚠️ Key kosong.');
+}
+function clearKey(){
+  localStorage.removeItem('groq_key');
+  document.getElementById('aikey').value='';
+  aiMsg('a','🗑️ Key dihapus dari browser — bot kembali ke mode lokal.');}
 function toggleAI(){
   const p=document.getElementById('aipanel');
   p.classList.toggle('on');
   if(p.classList.contains('on')){
     if(!document.getElementById('aibody').children.length)
-      document.getElementById('aibody').innerHTML='<div class="msg a">Halo! 👋 Aku asisten AI TokoPintu. Aku bisa baca data PO, stok & calon pembeli kamu. Coba tanya: "berapa total PO lunas bulan ini?" atau "PO mana yang belum lunas?"</div>';
+      document.getElementById('aibody').innerHTML='<div class="msg a">Halo! 👋 Aku asisten AI TokoPintu. Aku asisten TokoPintu yang baca data toko langsung (tanpa internet). Coba: "total PO", "stok habis", "siapa belum lunas", "bulan ini", "calon pembeli", atau ketik nama customer.</div>';
     document.getElementById('aiq').focus();
   }
 }
@@ -810,18 +837,28 @@ async function sendAI(){
   const inp=document.getElementById('aiq');
   const q=inp.value.trim();if(!q)return;
   inp.value='';
-  aiMsg('u',q);aiMsg('a','⏳ sedang berpikir…');
+  aiMsg('u',q);aiMsg('a','⏳ mengetik…');
   const body=document.getElementById('aibody');
   const think=body.lastChild;
+  const KEY=localStorage.getItem('groq_key');
   aiHist.push({role:'user',content:q});
+  if(!KEY){ // mode lokal
+    try{
+      const ans=localAI(q);
+      think.textContent=ans;
+      aiHist.push({role:'assistant',content:ans});
+    }catch(e){think.textContent='❌ Gagal membaca data: '+e.message;}
+    if(aiHist.length>12)aiHist=aiHist.slice(-12);
+    return;
+  }
   try{
     const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
       method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+AI_KEY},
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+KEY},
       body:JSON.stringify({
         model:'openai/gpt-oss-120b',
         messages:[
-          {role:'system',content:'Kamu asisten bisnis TokoPintu (toko pintu & kusen kayu). Jawab SINGKAT, santai, dalam Bahasa Indonesia, pakai angka dari data berikut. Kalau data tidak ada, bilang jujur.\n\n'+aiContext()},
+          {role:'system',content:'Kamu asisten bisnis TokoPintu (toko pintu & kusen kayu). Jawab SINGKAT, santai, Bahasa Indonesia, pakai angka dari data. Kalau data tidak ada, bilang jujur.\n\n'+aiContext()},
           ...aiHist.slice(-6)
         ],
         temperature:0.4,max_tokens:600
@@ -835,8 +872,65 @@ async function sendAI(){
     aiHist.push({role:'assistant',content:ans});
     if(aiHist.length>12)aiHist=aiHist.slice(-12);
   }catch(e){
-    think.textContent='❌ Gagal: '+e.message+'. Cek koneksi / API key (pastikan key valid & masih ada kuota gratis).';
+    const fb=localAI(q);
+    think.textContent='⚠️ AI Groq gagal ('+e.message+'). Jawaban dari bot lokal:\n\n'+fb;
+    aiHist.push({role:'assistant',content:fb});
   }
+}
+
+/* ====== CHATBOT LOKAL (tanpa API — baca data langsung) ====== */
+function localAI(q){
+  const t=q.toLowerCase();const rp2=n=>'Rp'+Math.round(n||0).toLocaleString('id-ID');
+  const bulanIni=new Date().toISOString().slice(0,7);
+  const po=D.po||[];const stok=D.stok||[];const leads=D.leads||[];
+  const proses=po.filter(p=>(p.status||'proses')==='proses');
+  const lunas=po.filter(p=>p.status==='lunas');
+  const tot=po.reduce((s,p)=>s+(+p.biaya||0),0);
+  const dpP=proses.reduce((s,p)=>s+(+p.dp||0),0);
+  const sisaP=proses.reduce((s,p)=>s+Math.max(0,(p.biaya||0)-(p.dp||0)),0);
+  const has=(...w)=>w.some(x=>t.includes(x));
+  // stok
+  if(has('stok','ready','habis','varian')){
+    if(has('habis','kosong')){
+      const kos=[];stok.forEach(g=>g.items.forEach(it=>{if(!+it.c)kos.push(g.nm+' '+it.u);}));
+      return kos.length?'⚠️ Varian stok yang habis ('+kos.length+'):\n'+kos.map(x=>'• '+x).join('\n'):'✅ Semua varian stok masih ada. Total ready: '+stok.reduce((s,g)=>s+g.items.reduce((x,it)=>x+(+it.c||0),0),0)+' pcs.';
+    }
+    const lines=stok.map(g=>`• ${g.nm}: ${g.items.reduce((x,it)=>x+(+it.c||0),0)} pcs (${g.items.length} ukuran)`).join('\n');
+    return '📦 Stok ready per jenis:\n'+lines+'\n\nTotal: '+stok.reduce((s,g)=>s+g.items.reduce((x,it)=>x+(+it.c||0),0),0)+' pcs.';
+  }
+  // belum lunas / sisa
+  if(has('belum lunas','sisa','tagihan','belum bayar')){
+    if(!proses.length)return '✅ Tidak ada tagihan tersisa — semua PO lunas.';
+    const lines=proses.map(p=>`• ${p.no} ${p.sapa||''} ${p.nama}: sisa ${rp2(Math.max(0,(p.biaya||0)-(p.dp||0)))} (DP ${rp2(p.dp)})`).join('\n');
+    return '⏳ Belum lunas ('+proses.length+' PO):\n'+lines+'\n\nTotal sisa: '+rp2(sisaP);
+  }
+  // leads / analisa
+  if(has('calon','lead','konversi','tidak jadi','tidak beli','pembeli')){
+    const j=leads.filter(l=>l.status==='jadi').length;
+    const t=leads.length-j;
+    const fk={};leads.filter(l=>l.status!=='jadi').forEach(l=>(l.tidak||[]).forEach(x=>fk[x]=(fk[x]||0)+1));
+    const fkl=Object.entries(fk).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`• ${k}: ${v}x`).join('\n');
+    return `📊 Calon pembeli: ${leads.length} orang\n• Jadi beli: ${j}\n• Tidak jadi: ${t}\n• Konversi: ${leads.length?Math.round(j/leads.length*100)+'%':'-'}\n\nFaktor tidak beli:\n${fkl||'(belum ada data)'}`;
+  }
+  // bulan ini
+  if(has('bulan ini','bulan ini','monthly')||has('bulan')){
+    const mb=po.filter(p=>(p.tgl||'').startsWith(bulanIni));
+    return '📅 PO bulan ini ('+bulanIni+'): '+mb.length+' transaksi\nNilai: '+rp2(mb.reduce((s,p)=>s+(+p.biaya||0),0))+'\nLunas: '+mb.filter(p=>p.status==='lunas').length+' · Proses: '+mb.filter(p=>(p.status||'proses')==='proses').length;
+  }
+  // lunas
+  if(has('lunas')){
+    return '✅ PO lunas: '+lunas.length+' dari '+po.length+'\nNilai lunas: '+rp2(lunas.reduce((s,p)=>s+(+p.biaya||0),0));
+  }
+  // total / ringkasan umum
+  if(has('total','berapa','nilai','omzet','po','ringkasan','laporan')){
+    return `📋 Ringkasan TokoPintu:\n• Total PO: ${po.length} (${lunas.length} lunas, ${proses.length} proses)\n• Nilai semua PO: ${rp2(tot)}\n• DP masuk (proses): ${rp2(dpP)}\n• Sisa tagihan (proses): ${rp2(sisaP)}\n• Stok ready: ${stok.reduce((s,g)=>s+g.items.reduce((x,it)=>x+(+it.c||0),0),0)} pcs\n• Calon pembeli: ${leads.length} orang`;
+  }
+  // cari nama
+  const cari=po.filter(p=>String(p.nama||'').toLowerCase().includes(t)||String(p.no||'').toLowerCase()===t);
+  if(t.length>3&&cari.length){
+    return '🔎 Ditemukan '+cari.length+' PO:\n'+cari.slice(0,5).map(p=>`• ${p.no} ${p.sapa||''} ${p.nama} — ${p.produk} — ${rp2(p.biaya)} — ${p.status}`).join('\n');
+  }
+  return `🤖 Aku bisa jawab dari data toko, contoh:\n• "total PO" — ringkasan lengkap\n• "stok habis" — varian yang kosong\n• "siapa belum lunas" — daftar tagihan\n• "bulan ini" — transaksi bulan berjalan\n• "calon pembeli" — konversi & faktor tidak beli\n• ketik nama customer — cari PO-nya`;
 }
 
 /* ====== MODAL ====== */

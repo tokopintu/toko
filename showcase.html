@@ -69,6 +69,49 @@ h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .tview span{display:inline-block;white-space:nowrap;font-size:12.5px;color:#c9d1de;animation:tick 45s linear infinite}
 @keyframes tick{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 .dot{font-style:normal;color:var(--acc);font-size:9px;margin:0 8px;opacity:.8;vertical-align:2px}
+
+/* ===== SECTION DEAL 3D ===== */
+.deal{margin:10px 0 60px}
+.deal-head{text-align:center;margin-bottom:6px}
+.deal-head h2{justify-content:center}
+.deal-head h2::after{display:none}
+.dscene{perspective:1100px;display:flex;justify-content:center}
+.dstage{position:relative;width:100%;height:400px;transform-style:preserve-3d;
+  transform:rotateX(5deg);transition:transform .3s ease-out}
+.dglass{position:absolute;inset:14px 2% 30px;border-radius:24px;
+  background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+  border:1px solid var(--line);backdrop-filter:blur(8px);box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.dfloor{position:absolute;bottom:10px;left:10%;right:10%;height:20px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,138,30,.28),transparent);filter:blur(9px)}
+.dart{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center}
+.burst{position:absolute;left:50%;bottom:104px;transform:translate(-50%,0);width:0;height:0;pointer-events:none}
+.bring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;
+  border:2px solid var(--acc);animation:bringOut 2.6s ease-out infinite}
+.bring.r2{animation-delay:1.3s;border-color:var(--teal)}
+@keyframes bringOut{0%{width:16px;height:16px;opacity:.8}100%{width:240px;height:240px;opacity:0}}
+.bspark{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--acc);
+  box-shadow:0 0 10px var(--acc);animation:bfly 2.6s ease-out infinite}
+@keyframes bfly{0%{transform:translate(0,0) scale(1);opacity:1}
+  100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.dealtxt{position:absolute;left:50%;bottom:250px;transform:translateX(-50%);
+  font-size:52px;font-weight:800;letter-spacing:6px;font-family:'Sora';
+  background:linear-gradient(135deg,var(--acc),#ffb15c);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 24px rgba(255,138,30,.4));animation:dpop 5.2s ease-in-out infinite;opacity:0;pointer-events:none}
+@keyframes dpop{0%,10%{opacity:0;transform:translateX(-50%) scale(.6)}16%,72%{opacity:1;transform:translateX(-50%) scale(1)}80%,100%{opacity:0;transform:translateX(-50%) scale(1.15)}}
+.fcard{position:absolute;background:rgba(18,21,29,.94);border:1px solid rgba(255,138,30,.32);border-radius:13px;
+  padding:10px 15px;font-size:12.5px;color:var(--mut);backdrop-filter:blur(8px);
+  box-shadow:0 14px 34px rgba(0,0,0,.45);animation:dfl 6s ease-in-out infinite}
+.fcard b{color:var(--txt);display:flex;align-items:center;gap:7px;font-size:12.5px}
+.fcard b svg{width:15px;height:15px;stroke:var(--teal);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.fcard.fc1{top:44px;left:4%}
+.fcard.fc2{top:64px;right:4%;animation-delay:1.6s}
+@keyframes dfl{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-13px) rotate(1.2deg)}}
+@media(max-width:480px){
+  .dstage{height:330px}
+  .dealtxt{font-size:36px;bottom:200px}
+  .burst{bottom:84px}
+  .fcard.fc1{top:30px;left:1%}.fcard.fc2{top:52px;right:1%}
+}
 </style>
 </head>
 <body>
@@ -85,9 +128,67 @@ h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--li
 </div>
 
 <div class="stats">
-  <div class="stat"><b id="s-t">0</b><span>Total</span></div>
-  <div class="stat"><b id="s-d">0</b><span>Selesai</span></div>
-  <div class="stat"><b id="s-r">0</b><span>Berjalan</span></div>
+  <div class="stat"><b id="s-t" class="cnt" data-n="0">0</b><span>Total</span></div>
+  <div class="stat"><b id="s-d" class="cnt" data-n="0">0</b><span>Selesai</span></div>
+  <div class="stat"><b id="s-r" class="cnt" data-n="0">0</b><span>Berjalan</span></div>
+</div>
+
+<div class="deal">
+  <div class="deal-head"><h2>🤝 Setiap Order adalah Sepakatan</h2></div>
+  <div class="dscene"><div class="dstage" id="dstage">
+    <div class="dglass"></div>
+    <div class="dfloor"></div>
+    <div class="fcard fc1"><b><svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></svg>Dikirim</b></div>
+    <div class="fcard fc2"><b><svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></svg>Diterima</b></div>
+    <div class="dealtxt">DEAL!</div>
+    <div class="burst" id="burst"><div class="bring"></div><div class="bring r2"></div></div>
+    <div class="dart">
+      <svg viewBox="0 0 760 360" width="100%" style="max-width:640px">
+        <defs>
+          <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3646"/><stop offset="1" stop-color="#161e29"/></linearGradient>
+          <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2f1d"/><stop offset="1" stop-color="#221a10"/></linearGradient>
+          <linearGradient id="tieA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A1E"/><stop offset="1" stop-color="#c96a10"/></linearGradient>
+          <linearGradient id="tieB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0ea5a0"/></linearGradient>
+        </defs>
+        <g>
+          <circle cx="205" cy="112" r="44" fill="url(#gA)"/>
+          <path d="M167 100 q38 -36 76 0 l0 -8 q-38 -32 -76 0 z" fill="#1c2531"/>
+          <rect x="176" y="104" width="58" height="10" rx="5" fill="#101822"/>
+          <path d="M148 344 L148 212 Q148 166 205 160 L240 166 L232 202 L268 220 L268 344 Z" fill="url(#gA)"/>
+          <path d="M224 168 L246 168 L234 252 Z" fill="#EDEFF5" opacity=".85"/>
+          <path d="M232 174 L240 174 L238 248 L234 248 Z" fill="url(#tieA)"/>
+          <g class="armA" style="transform-origin:262px 220px">
+            <path d="M258 206 L330 236 L324 258 L252 232 Z" fill="url(#gA)"/>
+            <path d="M324 232 Q346 240 352 252 L340 264 Q332 254 318 252 Z" fill="#1c2531"/>
+            <circle cx="352" cy="258" r="14" fill="#c99b6a"/>
+          </g>
+          <path d="M154 216 L142 296 L162 300 L172 224 Z" fill="#1c2531"/>
+          <circle cx="152" cy="300" r="12" fill="#c99b6a"/>
+          <rect x="168" y="340" width="36" height="18" rx="8" fill="#101822"/>
+          <rect x="216" y="340" width="36" height="18" rx="8" fill="#101822"/>
+        </g>
+        <g>
+          <circle cx="555" cy="112" r="44" fill="url(#gB)"/>
+          <path d="M517 100 q38 -36 76 0 l0 -8 q-38 -32 -76 0 z" fill="#2c2114"/>
+          <rect x="526" y="104" width="58" height="10" rx="5" fill="#171208"/>
+          <path d="M612 344 L612 212 Q612 166 555 160 L520 166 L528 202 L492 220 L492 344 Z" fill="url(#gB)"/>
+          <path d="M536 168 L514 168 L526 252 Z" fill="#EDEFF5" opacity=".85"/>
+          <path d="M528 174 L520 174 L522 248 L526 248 Z" fill="url(#tieB)"/>
+          <g class="armB" style="transform-origin:498px 220px">
+            <path d="M502 206 L430 236 L436 258 L508 232 Z" fill="url(#gB)"/>
+            <path d="M436 232 Q414 240 408 252 L420 264 Q428 254 442 252 Z" fill="#2c2114"/>
+            <circle cx="408" cy="258" r="14" fill="#a9773f"/>
+          </g>
+          <path d="M606 216 L618 296 L598 300 L588 224 Z" fill="#2c2114"/>
+          <circle cx="608" cy="300" r="12" fill="#a9773f"/>
+          <rect x="556" y="340" width="36" height="18" rx="8" fill="#171208"/>
+          <rect x="604" y="340" width="36" height="18" rx="8" fill="#171208"/>
+        </g>
+        <circle cx="380" cy="258" r="17" fill="#d9a05f" stroke="#FF8A1E" stroke-width="2.5"/>
+        <circle cx="380" cy="258" r="27" fill="none" stroke="#FF8A1E" stroke-width="1.5" opacity=".5"/>
+      </svg>
+    </div>
+  </div></div>
 </div>
 
 <div class="sec">
@@ -102,6 +203,7 @@ h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--li
 </div>
 
 <p class="priv">🔒 Privasi pelanggan dijaga · © 2026 TokoPintu</p>
+
 </div>
 
 <div class="ticker">
@@ -147,13 +249,23 @@ function fmt(p){
 }
 function tglOf(o){const t=String(o.rawTarget||o.tgl||'');return t;}
 let CURL=[];
+function countTo(id,n){
+  const el=document.getElementById(id);
+  const from=parseInt(el.dataset.v||'0',10);
+  if(from===n){el.textContent=n;return;}
+  el.dataset.v=n;
+  const t0=performance.now(),dur=900;
+  (function step(t){
+    const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3);
+    el.textContent=Math.round(from+(n-from)*e);
+    if(k<1)requestAnimationFrame(step);
+  })(t0);
+}
 function render(list){
   list=list||CURL;
   const sorted=[...list].sort((a,b)=>String(b.tglRaw||'').localeCompare(String(a.tglRaw||'')));
   const run=sorted.filter(o=>!o.done), done=sorted.filter(o=>o.done);
-  document.getElementById('s-t').textContent=list.length;
-  document.getElementById('s-d').textContent=done.length;
-  document.getElementById('s-r').textContent=run.length;
+  countTo('s-t',list.length);countTo('s-d',done.length);countTo('s-r',run.length);
   const card=o=>`<div class="order"><div class="orow">
     <div>
       <div class="pname">${o.prod}</div>
@@ -181,6 +293,35 @@ async function load(){
   }catch(e){document.getElementById('sync').textContent='⚠️ offline';}
 }
 load();setInterval(load,15000);
+
+// ===== DEAL 3D =====
+(function(){
+  const b=document.getElementById('burst');
+  for(let i=0;i<10;i++){
+    const s=document.createElement('div');
+    s.className='bspark';
+    const a=(i/10)*Math.PI*2, d=52+Math.random()*40;
+    s.style.setProperty('--dx',Math.cos(a)*d+'px');
+    s.style.setProperty('--dy',Math.sin(a)*d*.6+'px');
+    s.style.animationDelay=(i*.26)+'s';
+    b.appendChild(s);
+  }
+  let t=0;
+  const A=document.querySelector('.armA'), B=document.querySelector('.armB');
+  (function loop(){
+    t+=.06;
+    const sh=Math.sin(t*3)*4;
+    if(A)A.style.transform=`rotate(${-2+sh}deg)`;
+    if(B)B.style.transform=`rotate(${2-sh}deg)`;
+    requestAnimationFrame(loop);
+  })();
+  const st=document.getElementById('dstage');
+  addEventListener('mousemove',e=>{
+    if(innerWidth<640)return;
+    const x=(e.clientX/innerWidth-.5), y=(e.clientY/innerHeight-.5);
+    st.style.transform=`rotateX(${5-y*6}deg) rotateY(${x*7}deg)`;
+  });
+})();
 </script>
 </body>
 </html>

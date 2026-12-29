@@ -279,7 +279,7 @@ function render(list){
   const fdone=q?done.filter(o=>(o.prod+' '+o.who.title+' '+o.who.depan+' '+o.area+' '+o.tgl+' '+o.raw).toLowerCase().includes(q)):done;
   document.getElementById('list-done').innerHTML=(fdone.length?`<div class="morebox">${fdone.map(card).join('')}</div>`:'<div class="empty">'+(q?'Tidak ada hasil untuk pencarian itu.':'Belum ada.')+'</div>');
   // ticker
-  const promo=['🔥 Custom ukuran & model — sesuai request kamu','🚚 Pengiriman sampai lokasi seluruh Jabodetabek','💬 Konsultasi & pengukuran gratis — DM Instagram @sgencorp.id','✨ Pengerjaan presisi, finishing rapi, tepat waktu','🏠 Berjalan sejak 2023 hingga saat ini','⭐ Terima kasih sudah mempercayakan proyeknya ke TokoPintu'];
+  const promo=['🔥 Custom ukuran & model — sesuai request kamu','🚚 Pengiriman sampai lokasi seluruh Jabodetabek','💬 Konsultasi & pengukuran gratis — DM Instagram @tokopintu.id','✨ Pengerjaan presisi, finishing rapi, tepat waktu','🏠 Berjalan sejak 2023 hingga saat ini','⭐ Terima kasih sudah mempercayakan proyeknya ke TokoPintu'];
   const one=promo.join('<i class="dot">●</i>');
   document.getElementById('tk').innerHTML=(one+'<i class="dot">●</i>').repeat(2);
 }
